@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#155eef">
+  <meta name="description" content="Маркетинг тапсырмаларын жоспарлау және бақылау">
+  <title>Marketing Tasks</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <style>
+    :root { color-scheme: light; --blue:#155eef; --ink:#172033; --muted:#667085; --line:#e4e7ec; --bg:#f5f7fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial, sans-serif; background:var(--bg); color:var(--ink); }
+    main { width:min(760px, calc(100% - 28px)); margin:32px auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
+    h1 { margin:0; font-size:clamp(24px,4vw,32px); }
+    .sub { color:var(--muted); margin:7px 0 0; font-size:14px; }
+    button, input, textarea { font:inherit; }
+    button { cursor:pointer; border:0; border-radius:10px; padding:10px 14px; }
+    .lang { background:#e8efff; color:#1746a2; font-weight:700; }
+    .panel { background:white; border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:0 4px 18px #1018280a; }
+    form { display:grid; gap:12px; }
+    label { display:grid; gap:6px; font-size:14px; font-weight:600; }
+    input, textarea { width:100%; border:1px solid #d0d5dd; border-radius:10px; padding:11px 12px; color:var(--ink); background:white; }
+    textarea { min-height:82px; resize:vertical; }
+    input:focus, textarea:focus { outline:3px solid #dbe7ff; border-color:var(--blue); }
+    .primary { background:var(--blue); color:white; font-weight:700; }
+    .list-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:22px 2px 12px; }
+    .list-head h2 { margin:0; font-size:19px; }
+    .count { color:var(--muted); font-size:13px; }
+    .tasks { display:grid; gap:10px; }
+    .task { background:white; border:1px solid var(--line); border-radius:13px; padding:14px; display:grid; grid-template-columns:1fr auto; gap:12px; }
+    .task.done .task-title { text-decoration:line-through; color:var(--muted); }
+    .task-title { font-weight:700; overflow-wrap:anywhere; }
+    .task-desc { color:#475467; margin:7px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; }
+    .task-meta { color:var(--muted); font-size:12px; margin-top:9px; }
+    .actions { display:flex; flex-direction:column; gap:7px; }
+    .small { padding:8px 10px; font-size:12px; }
+    .done-btn { background:#e8f7ee; color:#176b3a; }
+    .delete-btn { background:#fff0f0; color:#b42318; }
+    .empty { text-align:center; color:var(--muted); padding:24px 10px; background:white; border:1px dashed #cbd5e1; border-radius:13px; }
+    footer { color:var(--muted); font-size:12px; text-align:center; margin:20px 0; }
+    @media (max-width:520px) { main{margin:20px auto} .panel{padding:15px} .task{grid-template-columns:1fr} .actions{flex-direction:row} }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 id="appTitle">Маркетинг тапсырмалары</h1>
+      <p class="sub" id="subtitle">Маркетинг науқандарының жұмысын жоспарлаңыз және бақылаңыз</p>
+    </div>
+    <button class="lang" id="langBtn" type="button">Русский</button>
+  </header>
+
+  <section class="panel">
+    <form id="taskForm">
+      <label><span id="nameLabel">Тапсырма атауы</span>
+        <input id="taskName" maxlength="80" required placeholder="Мысалы: Instagram жарнамасын дайындау">
+      </label>
+      <label><span id="descLabel">Сипаттамасы</span>
+        <textarea id="taskDesc" maxlength="500" placeholder="Тапсырма туралы қысқаша ақпарат"></textarea>
+      </label>
+      <label><span id="dateLabel">Мерзімі</span>
+        <input id="taskDate" type="date">
+      </label>
+      <button class="primary" id="addBtn" type="submit">Тапсырма қосу</button>
+      <p id="formMessage" role="status" aria-live="polite" class="sub"></p>
+    </form>
+  </section>
+
+  <div class="list-head">
+    <h2 id="listTitle">Тапсырмалар тізімі</h2>
+    <span class="count" id="taskCount">0</span>
+  </div>
+  <section id="taskList" class="tasks" aria-live="polite"></section>
+  <footer id="footerText">Деректер осы құрылғыдағы браузерде сақталады.</footer>
+</main>
+<script>
+(() => {
+  const STORAGE_KEY = "marketing-task-planner-v1";
+  const translations = {
+    kk: {
+      title:"Маркетинг тапсырмалары", subtitle:"Маркетинг науқандарының жұмысын жоспарлаңыз және бақылаңыз",
+      switch:"Русский", name:"Тапсырма атауы", namePh:"Мысалы: Instagram жарнамасын дайындау",
+      desc:"Сипаттамасы", descPh:"Тапсырма туралы қысқаша ақпарат", date:"Мерзімі",
+      add:"Тапсырма қосу", list:"Тапсырмалар тізімі", empty:"Әзірге тапсырмалар жоқ. Бірінші тапсырманы қосыңыз.",
+      done:"Орындалды", undo:"Қайтару", remove:"Жою", saved:"Тапсырма сақталды.",
+      required:"Тапсырма атауын енгізіңіз.", count:"Барлығы", footer:"Деректер осы құрылғыдағы браузерде сақталады.",
+      noDate:"Мерзімі көрсетілмеген"
+    },
+    ru: {
+      title:"Маркетинговые задачи", subtitle:"Планируйте и контролируйте работу маркетинговых кампаний",
+      switch:"Қазақша", name:"Название задачи", namePh:"Например: подготовить рекламу для Instagram",
+      desc:"Описание", descPh:"Краткая информация о задаче", date:"Срок выполнения",
+      add:"Добавить задачу", list:"Список задач", empty:"Пока задач нет. Добавьте первую задачу.",
+      done:"Выполнено", undo:"Вернуть", remove:"Удалить", saved:"Задача сохранена.",
+      required:"Введите название задачи.", count:"Всего", footer:"Данные хранятся в браузере на этом устройстве.",
+      noDate:"Срок не указан"
+    }
+  };
+  let lang = "kk";
+  let tasks = [];
+  const $ = id => document.getElementById(id);
+  const safeRead = () => {
+    try {
+      const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch { return []; }
+  };
+  tasks = safeRead();
+
+  function render() {
+    const t = translations[lang];
+    $("appTitle").textContent=t.title; $("subtitle").textContent=t.subtitle;
+    $("langBtn").textContent=t.switch; $("nameLabel").textContent=t.name;
+    $("taskName").placeholder=t.namePh; $("descLabel").textContent=t.desc;
+    $("taskDesc").placeholder=t.descPh; $("dateLabel").textContent=t.date;
+    $("addBtn").textContent=t.add; $("listTitle").textContent=t.list;
+    $("footerText").textContent=t.footer; $("taskCount").textContent=`${t.count}: ${tasks.length}`;
+    const list=$("taskList"); list.replaceChildren();
+    if (!tasks.length) {
+      const empty=document.createElement("div"); empty.className="empty"; empty.textContent=t.empty; list.append(empty); return;
+    }
+    tasks.forEach(task => {
+      const card=document.createElement("article"); card.className="task"+(task.done?" done":"");
+      const content=document.createElement("div");
+      const title=document.createElement("div"); title.className="task-title"; title.textContent=task.name;
+      content.append(title);
+      if (task.description) { const desc=document.createElement("p"); desc.className="task-desc"; desc.textContent=task.description; content.append(desc); }
+      const meta=document.createElement("div"); meta.className="task-meta"; meta.textContent=task.date || t.noDate; content.append(meta);
+      const actions=document.createElement("div"); actions.className="actions";
+      const done=document.createElement("button"); done.type="button"; done.className="small done-btn"; done.textContent=task.done?t.undo:t.done;
+      done.addEventListener("click",()=>{ task.done=!task.done; save(); render(); });
+      const del=document.createElement("button"); del.type="button"; del.className="small delete-btn"; del.textContent=t.remove;
+      del.addEventListener("click",()=>{ tasks=tasks.filter(item=>item.id!==task.id); save(); render(); });
+      actions.append(done,del); card.append(content,actions); list.append(card);
+    });
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY,JSON.stringify(tasks)); }
+    catch { $("formMessage").textContent=lang==="kk"?"Сақтау мүмкін болмады. Браузер жадын тексеріңіз.":"Не удалось сохранить данные. Проверьте хранилище браузера."; }
+  }
+  $("taskForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const name=$("taskName").value.trim();
+    if (!name) { $("formMessage").textContent=translations[lang].required; $("taskName").focus(); return; }
+    tasks.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name,description:$("taskDesc").value.trim(),date:$("taskDate").value,done:false});
+    save(); $("taskForm").reset(); $("formMessage").textContent=translations[lang].saved; render();
+  });
+  $("langBtn").addEventListener("click",()=>{ lang=lang==="kk"?"ru":"kk"; $("formMessage").textContent=""; render(); });
+  render();
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.error("Service worker:",err)));
+  }
+})();
+</script>
+</body>
+</html>
